@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ManuGrip - Choose Role</title>
+    <style>
+        /* Background and Main Container */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(65deg, #000000, #8e5134, #511C05, #D77748);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        
+        /* Heading Style */
+        h1 {
+            font-size: 2.5em;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        /* Outer Box Styling */
+        .outer-box {
+            width: 80%;
+            max-width: 400px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        /* Inner Box Styling */
+        .inner-box {
+            background-color: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 10px;
+        }
+        
+        /* Button Styling */
+        .button {
+            width: 120px;
+            padding: 10px;
+            margin: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            color: #fff;
+            background-color: #8e5434;
+            transition: background-color 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .button:hover {
+            background-color: #c0745d;
+        }
+    </style>
+</head>
+<body>
+    <!-- Page Heading -->
+    <h1>MANUGRIP</h1>
+    
+    <!-- Main Selection Box -->
+    <div class="outer-box">
+        <p style="color: white; font-size: 1.2em; margin: 0;">Choose your role</p>
+        <div class="inner-box">
+            <!-- Role Buttons -->
+            <button class="button" onclick="window.location.href='ulogin.html'">User</button>
+            <button class="button" onclick="window.location.href='alogin.html'">Authenticator</button>
+        </div>
+    </div>
+</body>
+</html>

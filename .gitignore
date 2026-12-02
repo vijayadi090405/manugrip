@@ -1,0 +1,19 @@
+# Local secrets
+secrets.h
+credentials.h
+.env
+
+# Arduino build artefacts
+*.hex
+*.elf
+*.bin
+*.map
+build/
+.cache/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.bak

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ManuGrip - Employee Login</title>
+    <style>
+        /* Background and Main Container */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(65deg, #000000, #c0745d, #511C05, #874733);
+
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        
+        /* Heading Style */
+        h1 {
+            font-size: 2.5em;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        /* Outer Box Styling */
+        .outer-box {
+            width: 80%;
+            max-width: 400px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        /* Input Field Styling */
+        .input-field {
+            width: 80%;
+            padding: 10px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+        
+        /* Button Styling */
+        .button {
+            width: 140px;
+            padding: 10px;
+            margin: 10px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 1em;
+            color: #fff;
+            background-color: #874733;
+            transition: background-color 0.3s ease;
+        }
+        
+        .button:hover {
+            background-color: #c0745d;
+        }
+    </style>
+</head>
+<body>
+    <!-- Page Heading -->
+    <h1>MANUGRIP</h1>
+    
+    <!-- Employee Login Form -->
+    <div class="outer-box">
+        <p style="color: white; font-size: 1.2em; margin: 0;">Employee Login</p>
+        
+        <input type="text" id="employeeName" class="input-field" placeholder="Employee Name" 
+               oninput="capitalizeName(this)" required>
+        
+        <input type="text" id="employeeCode" class="input-field" placeholder="Employee Code" 
+               oninput="capitalizeCode(this)" required>
+        
+        <button class="button" onclick="saveDataAndRedirect()">Record Reading</button>
+    </div>
+    
+    <script>
+        // Function to capitalize the first letter of each word in the name
+
+        function capitalizeName(input) {
+            input.value = input.value
+                .toLowerCase()
+                .replace(/\b\w/g, char => char.toUpperCase());
+        }
+	// Save data and redirect to urecord.html
+function saveDataAndRedirect() {
+    const employeeName = document.getElementById('employeeName').value;
+    const employeeCode = document.getElementById('employeeCode').value;
+
+    if (employeeName && employeeCode) {
+        // Save data in localStorage
+        localStorage.setItem('employeeName', employeeName);
+        localStorage.setItem('employeeCode', employeeCode);
+        
+        // Save login time
+        const loginTime = new Date().toLocaleString();
+        localStorage.setItem('loginTime', loginTime);
+
+        // Redirect to urecord.html
+        window.location.href = 'urecord.html';
+    } else {
+        alert("Please fill in both fields.");
+    }
+}
+
+
+        // Function to capitalize all characters in the employee code
+        function capitalizeCode(input) {
+            input.value = input.value.toUpperCase();
+        }
+
+        // Save data and redirect to urecord.html
+        function saveDataAndRedirect() {
+            const employeeName = document.getElementById('employeeName').value;
+            const employeeCode = document.getElementById('employeeCode').value;
+
+            if (employeeName && employeeCode) {
+                // Save data in localStorage
+                localStorage.setItem('employeeName', employeeName);
+                localStorage.setItem('employeeCode', employeeCode);
+
+                // Redirect to urecord.html
+                window.location.href = 'urecord.html';
+            } else {
+                alert("Please fill in both fields.");
+            }
+        }
+
+        // Listen for Enter key press to trigger saveDataAndRedirect function
+        document.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                saveDataAndRedirect();
+            }
+        });
+    </script>
+</body>
+</html>

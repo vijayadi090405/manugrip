@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Pressure Recording</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(120deg, #874733, #000000, #511C05, #c0745d);
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        .button {
+            padding: 10px 20px;
+            margin: 10px;
+            background-color: #007bff;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+        }
+        .hidden {
+            display: none;
+        }
+        #pressureDisplay {
+            font-size: 2em;
+            margin: 20px 0;
+        }
+        #recentPressureBox {
+            position: absolute;
+            top: 180px;
+            left: 20px;
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border: 1px solid #fff;
+            border-radius: 5px;
+            width: 300px;
+            max-height: 450px;
+            overflow-y: auto;
+            display: none; /* Initially hidden */
+        }
+        #pressureList {
+            list-style-type: none;
+            padding: 0;
+        }
+        #pressureList li {
+            margin: 5px 0;
+        }
+        #slider {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <h1>Recording Pressure</h1>
+    <div id="pressureDisplay"> <span id="pressureValue"></span></div>
+    <button class="button" id="startButton" onclick="startRecording()">Start</button>
+    <button class="button hidden" id="endButton" onclick="endRecording()">End</button>
+
+    <div id="recentPressureBox">
+        <h2>Recent Pressure Readings</h2>
+        <input type="range" id="slider" min="999" value="0" onchange="updatePressureList()">
+        <ul id="pressureList"></ul>
+    </div>
+
+    <script>
+        let pressureReadings = [];
+        let recordingActive = false;
+        const employeeName = localStorage.getItem('employeeName');
+        const employeeCode = localStorage.getItem('employeeCode');
+        const loginTime = new Date().toLocaleString();
+
+        async function fetchRecentPressure() {
+            try {
+                const response = await fetch('http://manugrip.local/pressure');
+                if (!response.ok) throw new Error('Network response was not ok');
+                const data = await response.json();
+                return data; // Return the JSON data
+            } catch (error) {
+                console.error('Error fetching pressure data:', error);
+                return null; // Return null to indicate an error
+            }
+        }
+
+        async function startRecording() {
+            document.getElementById('pressureDisplay').classList.add('hidden'); // Hide pressure display
+            document.getElementById('startButton').classList.add('hidden'); // Hide Start button
+            document.getElementById('endButton').classList.remove('hidden'); // Show End button
+            document.getElementById('recentPressureBox').style.display = 'block'; // Show recent pressure box
+
+            recordingActive = true;
+            pressureReadings = []; // Clear previous readings
+            document.getElementById('slider').value = 0; // Reset slider
+
+            while (recordingActive) {
+                const recentPressure = await fetchRecentPressure();
+                if (recentPressure) {
+                    const latestPressure = recentPressure.pressure; // Get latest pressure
+                    const timestamp = new Date().toLocaleString(); // Get current time
+                    pressureReadings.push({ pressure: latestPressure, time: timestamp }); // Add to readings
+                    document.getElementById('pressureValue').innerText = latestPressure; // Update displayed pressure
+                    updatePressureList(); // Update the pressure list in the box
+                }
+                await new Promise(resolve => setTimeout(resolve, 750)); // Fetch every 750ms
+            }
+        }
+
+        async function endRecording() {
+            recordingActive = false;
+            const averagePressure = calculateAveragePressure(pressureReadings);
+            await saveSessionData(averagePressure); // Save the session data
+            window.location.href = 'choose.html'; // Redirect to readings page
+        }
+
+        function calculateAveragePressure(readings) {
+            const filteredReadings = readings.filter(p => p.pressure > 0); // Ignore zeros
+            const totalPressure = filteredReadings.reduce((sum, p) => sum + p.pressure, 0);
+            return (filteredReadings.length > 0) ? (totalPressure / filteredReadings.length).toFixed(2) : 0;
+        }
+
+        
+    async function saveSessionData(averagePressure) {
+        const sessionData = {
+            employeeName: employeeName,
+            employeeCode: employeeCode,
+            loginTime: loginTime,
+            recentPressure: pressureReadings,
+            averagePressure: averagePressure
+        };
+
+        try {
+            await fetch("http://manugrip.local/saveSession", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(sessionData)
+            });
+        } catch (error) {
+            console.error("Error saving session data:", error);
+        }
+    }
+
+
+
+        function updatePressureList() {
+            const pressureList = document.getElementById('pressureList');
+            pressureList.innerHTML = ''; // Clear current list
+            const slider = document.getElementById('slider');
+            const currentIndex = parseInt(slider.value); // Get the current index from the slider
+
+            // Populate the list based on the current index
+            for (let i = 0; i <= currentIndex; i++) {
+                if (i < pressureReadings.length) {
+                    const listItem = document.createElement('li');
+                    listItem.innerText = `Pressure: ${pressureReadings[i].pressure}, Time: ${pressureReadings[i].time}`;
+                    pressureList.appendChild(listItem);
+                }
+            }
+
+            // Update slider value and max based on readings length
+            slider.max = pressureReadings.length - 1;
+            slider.value = Math.min(currentIndex, slider.max);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Readings</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background: linear-gradient(60deg, #874733, #000000, #511C05, #c0745d);
+            color: white;
+        }
+        .tile-container { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 20px; 
+            padding: 20px; 
+        }
+        .employee-tile { 
+            position: relative; 
+            padding: 15px; 
+            border: 1px solid #fff; 
+            border-radius: 10px; 
+            width: 200px; 
+            text-align: center; 
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .exit-button { 
+            margin-top: 20px; 
+            padding: 10px 20px; 
+            background-color: #007bff; 
+            color: #fff; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+        }
+        .delete-icon {
+            position: absolute; 
+            top: 10px; 
+            right: 10px; 
+            cursor: pointer; 
+            color: red; 
+            font-size: 1.2em; 
+        }
+        .analysis-section {
+            margin-top: 10px;
+            display: none;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <h2>Employee Pressure Readings</h2>
+    <div id="tileContainer" class="tile-container"></div>
+    <button class="exit-button" onclick="redirectToChoose()">Exit</button>
+
+    <script>
+        async function loadEmployeeTiles() {
+            const tileContainer = document.getElementById('tileContainer');
+            try {
+                const response = await fetch('http://manugrip.local/getSessions');
+                const employeeSessions = await response.json();
+
+                if (Array.isArray(employeeSessions)) {
+                    tileContainer.innerHTML = ''; 
+                    employeeSessions.forEach(session => {
+                        const tile = document.createElement('div');
+                        tile.classList.add('employee-tile');
+                        tile.innerHTML = `
+                            <span class="delete-icon" onclick="deleteSession('${session.employeeCode}', '${session.loginTime}')">&times;</span>
+                            <p><strong>Employee Name:</strong> ${session.employeeName}</p>
+                            <p><strong>Employee ID:</strong> ${session.employeeCode}</p>
+                            <p><strong>Login Time:</strong> ${session.loginTime}</p>
+                            <button onclick="toggleAnalysis(this, '${session.employeeCode}', '${session.loginTime}')">Show Analysis</button>
+                            <div class="analysis-section" id="analysis-${session.employeeCode}-${session.loginTime}">
+                                <p><strong>Recent Pressures:</strong> ${session.recentPressure.map(r => `${r.pressure} units`).join(', ')}</p>
+                                <p><strong>Total Entries:</strong> ${session.recentPressure.length}</p>
+                                <p><strong>Exceeded Threshold:</strong> ${session.recentPressure.filter(r => r.pressure > 5).length}</p>
+                                <p><strong>Average Pressure:</strong> ${calculateAveragePressure(session.recentPressure)} units</p>
+                                <p><strong>Status:</strong> ${getStatus(session.recentPressure)}</p>
+                                <button onclick="downloadSessionFile('${session.employeeCode}', '${session.loginTime}')">Download Session File</button>
+                            </div>
+                        `;
+                        tileContainer.appendChild(tile);
+                    });
+                }
+            } catch (error) {
+                console.error("Error loading employee tiles:", error);
+            }
+        }
+
+        function toggleAnalysis(button, employeeCode, loginTime) {
+            const analysisSection = document.getElementById(`analysis-${employeeCode}-${loginTime}`);
+            if (analysisSection.style.display === 'none' || analysisSection.style.display === '') {
+                analysisSection.style.display = 'block';
+                button.textContent = 'Hide Analysis';
+            } else {
+                analysisSection.style.display = 'none';
+                button.textContent = 'Show Analysis';
+            }
+        }
+
+        function calculateAveragePressure(readings) {
+            const filteredReadings = readings.filter(p => p.pressure > 0);
+            const totalPressure = filteredReadings.reduce((sum, p) => sum + p.pressure, 0);
+            return (filteredReadings.length > 0) ? (totalPressure / filteredReadings.length).toFixed(2) : 0;
+        }
+
+        function getStatus(readings) {
+            const totalEntries = readings.length;
+            const exceededThreshold = readings.filter(r => r.pressure > 5).length;
+            const averagePressure = calculateAveragePressure(readings);
+            return (averagePressure < 5 && (totalEntries - exceededThreshold) > (totalEntries / 4)) ? 'Pass' : 'Fail';
+        }
+
+        async function downloadSessionFile(employeeCode, loginTime) {
+            try {
+                const response = await fetch('http://manugrip.local/getSessions');
+                const employeeSessions = await response.json();
+                const session = employeeSessions.find(s => s.employeeCode === employeeCode && s.loginTime === loginTime);
+
+                if (session) {
+                    const recentPressure = session.recentPressure;
+                    const averagePressure = calculateAveragePressure(recentPressure);
+                    const totalEntries = recentPressure.length;
+                    const exceededThreshold = recentPressure.filter(r => r.pressure > 5).length;
+                    const status = getStatus(recentPressure);
+
+                    const sessionContent = `
+EMPLOYEE NAME: ${session.employeeName}
+EMPLOYEE ID: ${session.employeeCode}
+LOGIN TIME: ${session.loginTime}
+RECENT PRESSURE VALUES:
+${recentPressure.map(r => `${r.time}: ${r.pressure} units`).join('\n')}
+TOTAL ENTRIES: ${totalEntries}
+EXCEEDED THRESHOLD: ${exceededThreshold}
+AVERAGE PRESSURE: ${averagePressure} units
+STATUS: ${status}
+                    `.trim();
+
+                    const blob = new Blob([sessionContent], { type: 'text/plain' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `${employeeCode}_${loginTime.replace(/[: ]/g, '_')}_Session.txt`;
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                } else {
+                    console.error("Session data not found for Employee ID:", employeeCode);
+                }
+            } catch (error) {
+                console.error("Error downloading session file:", error);
+            }
+        }
+
+        function deleteSession(employeeCode, loginTime) {
+            let employeeSessions = JSON.parse(localStorage.getItem('employeeSessions')) || [];
+            employeeSessions = employeeSessions.filter(session => !(session.employeeCode === employeeCode && session.loginTime === loginTime));
+            localStorage.setItem('employeeSessions', JSON.stringify(employeeSessions));
+            loadEmployeeTiles(); 
+        }
+
+        function redirectToChoose() {
+            window.location.href = 'choose.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', loadEmployeeTiles);
+    </script>
+</body>
+</html>
