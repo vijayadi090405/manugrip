@@ -128,12 +128,6 @@ The supplied firmware exposes local routes including:
 
 Session storage in the supplied sketch is held in runtime memory; do not assume it survives power loss unless persistent storage is implemented and tested.
 
-## Demo
-
-- **Hardware walkthrough:** `<!-- Add video URL -->`
-- **Screenshots:** `docs/screenshots/`
-- **Wiring diagram:** `docs/wiring.md`
-
 ## Limitations
 
 - This is a prototype and the pressure conversion requires calibration.
